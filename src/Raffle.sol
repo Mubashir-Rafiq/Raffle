@@ -13,24 +13,24 @@ import {
     AutomationCompatibleInterface
 } from "lib/chainlink-brownie-contracts/contracts/src/v0.8/automation/interfaces/AutomationCompatibleInterface.sol";
 
-// Errors
-error Raffle__NotEnoughFees();
-error Raffle__NotCompleteDuration();
-error Raffle__transferFailed();
-error Raffle__CalculatingWinner();
-error Raffle__ConditionsNotMet(
-    uint256 balance,
-    uint256 hasParticipants,
-    uint256 raffleState
-);
-
 /**
- *@title Raffle Smart COntract
+ *@title Raffle Smart Contract
  *@author Mubashir Rafiq
  *@notice This is a simple lottery type smart contract
  */
 
 contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
+    // Errors
+    error Raffle__NotEnoughFees();
+    error Raffle__NotCompleteDuration();
+    error Raffle__transferFailed();
+    error Raffle__CalculatingWinner();
+    error Raffle__ConditionsNotMet(
+        uint256 balance,
+        uint256 hasParticipants,
+        uint256 raffleState
+    );
+
     // Type Declarations
     enum RaffleState {
         OPEN,
@@ -64,14 +64,14 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         address vrfCoordinator,
         bytes32 keyHash,
         uint256 subId,
-        bytes32 extraArgs,
+        // bytes32 extraArgs,
         uint32 callbackGasLimit
     ) VRFConsumerBaseV2Plus(vrfCoordinator) {
         i_entryFees = entryFees;
         i_durationOfRaffle = durationOfRaffle;
         i_keyHash = keyHash;
         i_subId = subId;
-        i_extraArgs = extraArgs;
+        //i_extraArgs = extraArgs;
         i_callbackGasLimit = callbackGasLimit;
 
         s_startTime = block.timestamp;
@@ -107,7 +107,7 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
     // Public Functions
     function enterRaffle() public payable {
         if (raffleState != RaffleState.OPEN) revert Raffle__CalculatingWinner();
-        if (msg.value <= i_entryFees) revert Raffle__NotEnoughFees();
+        if (msg.value < i_entryFees) revert Raffle__NotEnoughFees();
 
         s_participants.push(payable(msg.sender));
         emit participantEntered(msg.sender);
@@ -169,4 +169,10 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
     function getEntryFee() external view returns (uint256) {
         return i_entryFees;
     }
+
+    function getRaffleState() external view returns (RaffleState) {
+        return raffleState;
+    }
+
+
 }
