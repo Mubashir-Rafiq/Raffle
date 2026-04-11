@@ -6,6 +6,9 @@ import {HelperConfig} from "script/HelperConfig.s.sol";
 import {Raffle} from "src/Raffle.sol";
 import {Test} from "lib/forge-std/src/Test.sol";
 import {console} from "forge-std/console.sol";
+import {
+    VRFCoordinatorV2_5Mock
+} from "lib/chainlink-brownie-contracts/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
 
 contract RaffleTest is Test {
     Raffle public raffle;
@@ -16,7 +19,6 @@ contract RaffleTest is Test {
 
     event WinnerPicked(address indexed winner);
     event participantEntered(address indexed sender);
-
 
     function setUp() external {
         DeployRaffle deployer = new DeployRaffle();
@@ -51,25 +53,36 @@ contract RaffleTest is Test {
         //Arrange
         vm.expectEmit(true, false, false, false, address(raffle));
         emit participantEntered(PLAYER);
-        vm.prank(PLAYER);
+        vm.startPrank(PLAYER);
         //Act
-        raffle.enterRaffle{value : raffle.getEntryFee()}();
+        raffle.enterRaffle{value: raffle.getEntryFee()}();
+        vm.stopPrank();
         //Assert
     }
-    
-        function testEventWinnerPickedEmit() external {
+
+    function testEventWinnerPickedEmit() external {
         //Arrange
-        vm.expectEmit(true, false, false, false, address(raffle));
-        emit WinnerPicked(PLAYER);
         vm.startPrank(PLAYER);
-        raffle.enterRaffle{value : raffle.getEntryFee()}();
+        raffle.enterRaffle{value: raffle.getEntryFee()}();
         vm.stopPrank();
-        console.log(raffle.getParticipant(0));
+        console.log("Participant:", raffle.getParticipant(0));
+
         vm.warp(block.timestamp + 31);
         vm.roll(block.number + 1);
-        
-        //Act
-        
+
+        // Get VRF Coordinator mock and call performUpkeep
+        HelperConfig.NetworkConfig memory config = helperConfig
+            .getNetworkConfigByChainId(block.chainid);
+        VRFCoordinatorV2_5Mock vrfCoordinator = VRFCoordinatorV2_5Mock(
+            config.vrfCoordinator
+        );
+        raffle.performUpkeep("");
+
+        //Act - Expect WinnerPicked event when fulfilling random words
+        vm.expectEmit(true, false, false, false, address(raffle));
+        emit WinnerPicked(PLAYER);
+        vrfCoordinator.fulfillRandomWords(1, address(raffle));
+
         //Assert
     }
 }

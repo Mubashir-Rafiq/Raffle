@@ -7,6 +7,8 @@ import {
     VRFCoordinatorV2_5Mock
 } from "lib/chainlink-brownie-contracts/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
 import {LinkToken} from "test/Mock/LinkToken.sol";
+import {DevOpsTools} from "lib/foundry-devops/src/DevOpsTools.sol";
+import {Raffle} from "src/Raffle.sol";
 
 contract CreateSubscription is Script {
     function run(
@@ -28,7 +30,7 @@ contract CreateSubscription is Script {
 }
 
 contract FundSubscription is Script, CodeConstants {
-    uint256 constant LINK_STARTING_BALANCE = 5 ether;
+    uint256 constant LINK_STARTING_BALANCE = 100 ether;
     function run(HelperConfig.NetworkConfig memory config) public {
         fundSubscription(config);
     }
@@ -50,5 +52,24 @@ contract FundSubscription is Script, CodeConstants {
             );
             vm.stopBroadcast();
         }
+    }
+}
+
+contract AddConsumer is Script {
+    function run(HelperConfig.NetworkConfig memory config) public {
+        addConsumer(config);
+    }
+    function addConsumer(HelperConfig.NetworkConfig memory config) public {
+        address raffleContract = DevOpsTools.get_most_recent_deployment(
+            "Raffle",
+            block.chainid
+        );
+        console.log("Using this raffle address :", raffleContract);
+        vm.startBroadcast();
+        VRFCoordinatorV2_5Mock(config.vrfCoordinator).addConsumer(
+            config.subId,
+            raffleContract
+        );
+        vm.stopBroadcast();
     }
 }
