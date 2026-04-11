@@ -5,6 +5,7 @@ import {Script} from "lib/forge-std/src/Script.sol";
 import {
     VRFCoordinatorV2_5Mock
 } from "lib/chainlink-brownie-contracts/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
+import {LinkToken} from "test/Mock/LinkToken.sol";
 
 error HelperConfig__InvalidChainId();
 
@@ -24,6 +25,7 @@ contract HelperConfig is CodeConstants, Script {
         bytes32 keyHash;
         uint256 subId;
         uint32 callbackGasLimit;
+        address linkToken;
     }
 
     NetworkConfig public activeNetworkConfig;
@@ -49,7 +51,8 @@ contract HelperConfig is CodeConstants, Script {
                 ),
                 keyHash: 0x787d74caea10b2b357790d5b5247c2f63d1d91572a9846f780606e4d953677ae,
                 subId: 0,
-                callbackGasLimit: 500000
+                callbackGasLimit: 500000,
+                linkToken : 0x779877A7B0D9E8603169DdbD7836e478b4624789
             });
     }
 
@@ -64,6 +67,7 @@ contract HelperConfig is CodeConstants, Script {
             MOCK_GASPRICE,
             MOCK_WEI_PER_LINK
         );
+        LinkToken linkToken = new LinkToken();
         vm.stopBroadcast();
 
         return
@@ -73,7 +77,8 @@ contract HelperConfig is CodeConstants, Script {
                 vrfCoordinator: address(vrfCoordinator_Mock),
                 keyHash: 0x0,
                 subId: 0,
-                callbackGasLimit: 500000
+                callbackGasLimit: 500000,
+                linkToken : address(linkToken)
             });
     }
 }

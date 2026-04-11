@@ -14,6 +14,10 @@ contract RaffleTest is Test {
     address public PLAYER = makeAddr("PLAYER");
     uint256 public constant PLAYER_STARTING_BALANCE = 10 ether;
 
+    event WinnerPicked(address indexed winner);
+    event participantEntered(address indexed sender);
+
+
     function setUp() external {
         DeployRaffle deployer = new DeployRaffle();
         (raffle, helperConfig) = deployer.run();
@@ -41,5 +45,31 @@ contract RaffleTest is Test {
         //console.log(Raffle.i_entryFees);
         //Assert
         assert(raffle.getParticipant(0) == PLAYER);
+    }
+
+    function testEventParticipantAddedEmit() external {
+        //Arrange
+        vm.expectEmit(true, false, false, false, address(raffle));
+        emit participantEntered(PLAYER);
+        vm.prank(PLAYER);
+        //Act
+        raffle.enterRaffle{value : raffle.getEntryFee()}();
+        //Assert
+    }
+    
+        function testEventWinnerPickedEmit() external {
+        //Arrange
+        vm.expectEmit(true, false, false, false, address(raffle));
+        emit WinnerPicked(PLAYER);
+        vm.startPrank(PLAYER);
+        raffle.enterRaffle{value : raffle.getEntryFee()}();
+        vm.stopPrank();
+        console.log(raffle.getParticipant(0));
+        vm.warp(block.timestamp + 31);
+        vm.roll(block.number + 1);
+        
+        //Act
+        
+        //Assert
     }
 }
