@@ -44,7 +44,7 @@ contract HelperConfig is CodeConstants, Script {
     function getSepoliaEthConfig() public returns (NetworkConfig memory) {
         return
             NetworkConfig({
-                entryFees: 0.01 ether,
+                entryFees: 1 ether,
                 durationOfRaffle: 30,
                 vrfCoordinator: address(
                     0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B
@@ -72,7 +72,7 @@ contract HelperConfig is CodeConstants, Script {
 
         return
             NetworkConfig({
-                entryFees: 0.01 ether,
+                entryFees: 1 ether,
                 durationOfRaffle: 30,
                 vrfCoordinator: address(vrfCoordinator_Mock),
                 keyHash: 0x0,

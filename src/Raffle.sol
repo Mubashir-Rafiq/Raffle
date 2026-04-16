@@ -13,6 +13,8 @@ import {
     AutomationCompatibleInterface
 } from "lib/chainlink-brownie-contracts/contracts/src/v0.8/automation/interfaces/AutomationCompatibleInterface.sol";
 
+import {console2} from "forge-std/console2.sol";
+
 /**
  *@title Raffle Smart Contract
  *@author Mubashir Rafiq
@@ -57,6 +59,7 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
     // Events
     event participantEntered(address indexed sender);
     event WinnerPicked(address indexed winner);
+    event RequestedWinnerInfo(uint256 indexed requestedWinner);
 
     constructor(
         uint256 entryFees,
@@ -141,6 +144,7 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
             });
 
         uint256 requestId = s_vrfCoordinator.requestRandomWords(request);
+        emit RequestedWinnerInfo(requestId);
     }
 
     function fulfillRandomWords(
@@ -150,10 +154,11 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         uint256 winnerIndex = randomWords[0] % s_participants.length;
         s_recentWinner = s_participants[winnerIndex];
 
-        s_participants = new address payable[](0);
+        // s_participants = new address payable[](0);
         raffleState = RaffleState.OPEN;
         s_startTime = block.timestamp;
         emit WinnerPicked(s_recentWinner);
+        console2.log("Winner Index", winnerIndex);
 
         (bool success, ) = s_recentWinner.call{value: address(this).balance}(
             ""
@@ -174,5 +179,11 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         return raffleState;
     }
 
+    function getStartTime() external view returns (uint256) {
+        return s_startTime;
+    }
 
+    function getRecentWinner() external view returns (address) {
+        return s_recentWinner;
+    }
 }
