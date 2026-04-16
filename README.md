@@ -1,66 +1,65 @@
-## Foundry
+# 🎰 Foundry Raffle
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+A decentralized lottery smart contract using Chainlink VRF v2.5 for provably fair randomness. Built with Foundry for blazing-fast development and testing.
 
-Foundry consists of:
+## 📋 Features
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+- **VRF-Powered Randomness**: Chainlink Verifiable Random Function ensures fair winner selection
+- **Automated Upkeep**: Chainlink Automation triggers lottery draws automatically
+- **Multi-Chain**: Deploy on local Anvil or Sepolia testnet
+- **Comprehensive Tests**: Full test suite with 7 passing unit tests
 
-## Documentation
+## 🚀 Quick Start
 
-https://book.getfoundry.sh/
+### Prerequisites
 
-## Usage
+- [Foundry](https://book.getfoundry.sh/getting-started/installation)
+- [Make](https://www.gnu.org/software/make/)
+- Private key + ETH (for Sepolia deployment)
 
-### Build
+### Installation
 
-```shell
-$ forge build
+```bash
+git clone <repo>
+cd foundry-raffle
+forge install
 ```
 
-### Test
+### Testing
 
-```shell
-$ forge test
+```bash
+forge test
 ```
 
-### Format
+### Deployment
 
-```shell
-$ forge fmt
+**Local (Anvil):**
+
+```bash
+make deploy
 ```
 
-### Gas Snapshots
+**Sepolia Testnet:**
 
-```shell
-$ forge snapshot
+```bash
+make deploy-sepolia
 ```
 
-### Anvil
+See [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) for detailed setup instructions.
 
-```shell
-$ anvil
-```
+## 📁 Project Structure
 
-### Deploy
+- `src/Raffle.sol` - Main lottery contract
+- `script/` - Deployment and interaction scripts
+- `test/Unit/` - Comprehensive unit tests
 
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
+## 🔗 Built With
 
-### Cast
+- Solidity ^0.8.19
+- Foundry (Forge)
+- Chainlink VRF v2.5
+- Chainlink Automation
 
-```shell
-$ cast <subcommand>
-```
+## ⚖️ License
 
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+MIT
