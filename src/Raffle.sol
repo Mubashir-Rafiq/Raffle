@@ -40,19 +40,19 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
     }
 
     // State Variables
-    uint256 private immutable i_entryFees;
-    uint256 private immutable i_durationOfRaffle;
-    bytes32 private immutable i_keyHash;
-    uint256 private immutable i_subId;
-    bytes32 private immutable i_extraArgs;
-    uint32 private immutable i_callbackGasLimit;
+    uint256 private immutable I_ENTRY_FEES;
+    uint256 private immutable I_DURATION_OF_RAFFLE;
+    bytes32 private immutable I_KEY_HASH;
+    uint256 private immutable I_SUB_ID;
+    bytes32 private immutable I_EXTRA_ARGS;
+    uint32 private immutable I_CALLBACK_GAS_LIMIT;
 
     uint16 private constant REQUEST_CONFIRMATIONS = 3;
     uint32 private constant NUM_WORDS = 1;
 
-    address payable[] private s_participants;
-    uint256 private s_startTime;
-    address payable private s_recentWinner;
+    address payable[] private sParticipants;
+    uint256 private sStartTime;
+    address payable private sRecentWinner;
 
     RaffleState private raffleState = RaffleState.OPEN;
 
@@ -70,14 +70,14 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         // bytes32 extraArgs,
         uint32 callbackGasLimit
     ) VRFConsumerBaseV2Plus(vrfCoordinator) {
-        i_entryFees = entryFees;
-        i_durationOfRaffle = durationOfRaffle;
-        i_keyHash = keyHash;
-        i_subId = subId;
-        //i_extraArgs = extraArgs;
-        i_callbackGasLimit = callbackGasLimit;
+        I_ENTRY_FEES = entryFees;
+        I_DURATION_OF_RAFFLE = durationOfRaffle;
+        I_KEY_HASH = keyHash;
+        I_SUB_ID = subId;
+        //I_EXTRA_ARGS = extraArgs;
+        I_CALLBACK_GAS_LIMIT = callbackGasLimit;
 
-        s_startTime = block.timestamp;
+        sStartTime = block.timestamp;
     }
 
     /**
@@ -98,10 +98,10 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         override
         returns (bool upkeepNeeded, bytes memory /* performData */)
     {
-        bool timeElapsed = (block.timestamp - s_startTime) >=
-            i_durationOfRaffle;
+        bool timeElapsed = (block.timestamp - sStartTime) >=
+            I_DURATION_OF_RAFFLE;
         bool isBalanceNotZero = address(this).balance > 0;
-        bool anyParticipants = s_participants.length > 0;
+        bool anyParticipants = sParticipants.length > 0;
         upkeepNeeded = timeElapsed && isBalanceNotZero && anyParticipants;
         return (upkeepNeeded, "");
         // We don't use the checkData in this example. The checkData is defined when the Upkeep was registered.
@@ -110,9 +110,9 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
     // Public Functions
     function enterRaffle() public payable {
         if (raffleState != RaffleState.OPEN) revert Raffle__CalculatingWinner();
-        if (msg.value < i_entryFees) revert Raffle__NotEnoughFees();
+        if (msg.value < I_ENTRY_FEES) revert Raffle__NotEnoughFees();
 
-        s_participants.push(payable(msg.sender));
+        sParticipants.push(payable(msg.sender));
         emit participantEntered(msg.sender);
     }
 
@@ -121,7 +121,7 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         if (!upkeepNeeded) {
             revert Raffle__ConditionsNotMet(
                 address(this).balance,
-                s_participants.length,
+                sParticipants.length,
                 uint256(raffleState)
             );
         }
@@ -131,10 +131,10 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         ///@dev request is a struct of type RandomWordsRequest (VRFV2PlusClient)
         VRFV2PlusClient.RandomWordsRequest memory request = VRFV2PlusClient
             .RandomWordsRequest({
-                keyHash: i_keyHash,
-                subId: i_subId,
+                keyHash: I_KEY_HASH,
+                subId: I_SUB_ID,
                 requestConfirmations: REQUEST_CONFIRMATIONS,
-                callbackGasLimit: i_callbackGasLimit,
+                callbackGasLimit: I_CALLBACK_GAS_LIMIT,
                 numWords: NUM_WORDS,
                 extraArgs: VRFV2PlusClient._argsToBytes(
                     VRFV2PlusClient.ExtraArgsV1({
@@ -148,31 +148,29 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
     }
 
     function fulfillRandomWords(
-        uint256 requestId,
+        uint256 /* requestId */,
         uint256[] calldata randomWords
     ) internal override {
-        uint256 winnerIndex = randomWords[0] % s_participants.length;
-        s_recentWinner = s_participants[winnerIndex];
+        uint256 winnerIndex = randomWords[0] % sParticipants.length;
+        sRecentWinner = sParticipants[winnerIndex];
 
-        // s_participants = new address payable[](0);
+        sParticipants = new address payable[](0);
         raffleState = RaffleState.OPEN;
-        s_startTime = block.timestamp;
-        emit WinnerPicked(s_recentWinner);
+        sStartTime = block.timestamp;
+        emit WinnerPicked(sRecentWinner);
         console2.log("Winner Index", winnerIndex);
 
-        (bool success, ) = s_recentWinner.call{value: address(this).balance}(
-            ""
-        );
+        (bool success, ) = sRecentWinner.call{value: address(this).balance}("");
         if (!success) revert Raffle__transferFailed();
     }
 
     // Getter Functions
     function getParticipant(uint256 index) external view returns (address) {
-        return s_participants[index];
+        return sParticipants[index];
     }
 
     function getEntryFee() external view returns (uint256) {
-        return i_entryFees;
+        return I_ENTRY_FEES;
     }
 
     function getRaffleState() external view returns (RaffleState) {
@@ -180,10 +178,10 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
     }
 
     function getStartTime() external view returns (uint256) {
-        return s_startTime;
+        return sStartTime;
     }
 
     function getRecentWinner() external view returns (address) {
-        return s_recentWinner;
+        return sRecentWinner;
     }
 }

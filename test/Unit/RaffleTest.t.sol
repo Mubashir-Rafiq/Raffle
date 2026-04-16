@@ -5,7 +5,7 @@ import {DeployRaffle} from "script/DeployRaffle.s.sol";
 import {HelperConfig} from "script/HelperConfig.s.sol";
 import {Raffle} from "src/Raffle.sol";
 import {Test} from "lib/forge-std/src/Test.sol";
-import {console2} from "forge-std/console2.sol";
+
 import {
     VRFCoordinatorV2_5Mock
 } from "lib/chainlink-brownie-contracts/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
@@ -16,7 +16,7 @@ contract RaffleTest is Test {
     HelperConfig public helperConfig;
     HelperConfig.NetworkConfig config;
 
-    address public PLAYER = makeAddr("PLAYER");
+    address public player = makeAddr("player");
     uint256 public constant PLAYER_STARTING_BALANCE = 25 ether;
 
     event WinnerPicked(address indexed winner);
@@ -27,11 +27,11 @@ contract RaffleTest is Test {
         (raffle, helperConfig) = deployer.run();
         config = helperConfig.getNetworkConfigByChainId(block.chainid);
 
-        vm.deal(PLAYER, PLAYER_STARTING_BALANCE);
+        vm.deal(player, PLAYER_STARTING_BALANCE);
     }
 
     modifier raffleEntered() {
-        vm.startPrank(PLAYER);
+        vm.startPrank(player);
         raffle.enterRaffle{value: raffle.getEntryFee()}();
         vm.stopPrank();
         vm.warp(block.timestamp + 31);
@@ -46,34 +46,34 @@ contract RaffleTest is Test {
         _;
     }
 
-    function testRaffleStartsWithOpenState() external {
+    function testRaffleStartsWithOpenState() external view {
         assert(raffle.getRaffleState() == Raffle.RaffleState.OPEN);
     }
 
     function testRaffleRevertsWithNotEnoughFees() external {
         //Arrange
-        vm.prank(PLAYER);
+        vm.prank(player);
         vm.expectRevert(Raffle.Raffle__NotEnoughFees.selector);
         //Act /Assert
         raffle.enterRaffle();
     }
     function testIfPlayerAdded() external {
         //Arrange
-        vm.startPrank(PLAYER);
+        vm.startPrank(player);
         //Act
         raffle.enterRaffle{value: raffle.getEntryFee()}();
         vm.stopPrank();
         //console.log(raffle.getEntryFee());
-        //console.log(Raffle.i_entryFees);
+        //console.log(Raffle.I_ENTRY_FEES);
         //Assert
-        assert(raffle.getParticipant(0) == PLAYER);
+        assert(raffle.getParticipant(0) == player);
     }
 
     function testEventParticipantAddedEmit() external {
         //Arrange
         vm.expectEmit(true, false, false, false, address(raffle));
-        emit participantEntered(PLAYER);
-        vm.startPrank(PLAYER);
+        emit participantEntered(player);
+        vm.startPrank(player);
         //Act
         raffle.enterRaffle{value: raffle.getEntryFee()}();
         vm.stopPrank();
@@ -82,7 +82,7 @@ contract RaffleTest is Test {
 
     function testEventWinnerPickedEmit() external skipInCaseOfFork {
         //Arrange
-        vm.startPrank(PLAYER);
+        vm.startPrank(player);
         raffle.enterRaffle{value: raffle.getEntryFee()}();
         vm.stopPrank();
         // console.log("Participant:", raffle.getParticipant(0));
@@ -91,8 +91,6 @@ contract RaffleTest is Test {
         vm.roll(block.number + 1);
 
         // Get VRF Coordinator mock and call performUpkeep
-        HelperConfig.NetworkConfig memory config = helperConfig
-            .getNetworkConfigByChainId(block.chainid);
         VRFCoordinatorV2_5Mock vrfCoordinator = VRFCoordinatorV2_5Mock(
             config.vrfCoordinator
         );
@@ -100,7 +98,7 @@ contract RaffleTest is Test {
 
         //Act - Expect WinnerPicked event when fulfilling random words
         vm.expectEmit(true, false, false, false, address(raffle));
-        emit WinnerPicked(PLAYER);
+        emit WinnerPicked(player);
         vrfCoordinator.fulfillRandomWords(1, address(raffle));
 
         //Assert

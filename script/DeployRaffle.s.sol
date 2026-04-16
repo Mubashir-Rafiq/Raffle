@@ -9,9 +9,6 @@ import {
     FundSubscription,
     AddConsumer
 } from "./Interactions.s.sol";
-import {
-    VRFCoordinatorV2_5Mock
-} from "lib/chainlink-brownie-contracts/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
 contract DeployRaffle is Script {
     function run() public returns (Raffle, HelperConfig) {
         return deployContract();
@@ -26,8 +23,12 @@ contract DeployRaffle is Script {
             CreateSubscription createSubscription = new CreateSubscription();
             config.subId = createSubscription.run(config);
 
-            FundSubscription fundSubscription = new FundSubscription();
-            fundSubscription.run(config);
+            // Fund subscription on local chain only
+            // For Sepolia, manually fund via VRF dashboard or use separate script
+            if (block.chainid == 31337) {
+                FundSubscription fundSubscription = new FundSubscription();
+                fundSubscription.run(config);
+            }
         }
 
         vm.startBroadcast();
@@ -41,18 +42,9 @@ contract DeployRaffle is Script {
         );
         vm.stopBroadcast();
 
-        // For local testing, add consumer directly
-        if (block.chainid == 31337) {
-            vm.startBroadcast();
-            VRFCoordinatorV2_5Mock(config.vrfCoordinator).addConsumer(
-                config.subId,
-                address(raffle)
-            );
-            vm.stopBroadcast();
-        } else {
-            AddConsumer addConsumer = new AddConsumer();
-            addConsumer.run(config);
-        }
+        // Add consumer to subscription (works for both local and Sepolia)
+        AddConsumer addConsumer = new AddConsumer();
+        addConsumer.addConsumerUsingAddress(config, address(raffle));
 
         return (raffle, helperConfig);
     }
