@@ -57,6 +57,7 @@ contract RaffleTest is Test {
         //Act /Assert
         raffle.enterRaffle();
     }
+
     function testIfPlayerAdded() external {
         //Arrange
         vm.startPrank(player);
@@ -91,9 +92,7 @@ contract RaffleTest is Test {
         vm.roll(block.number + 1);
 
         // Get VRF Coordinator mock and call performUpkeep
-        VRFCoordinatorV2_5Mock vrfCoordinator = VRFCoordinatorV2_5Mock(
-            config.vrfCoordinator
-        );
+        VRFCoordinatorV2_5Mock vrfCoordinator = VRFCoordinatorV2_5Mock(config.vrfCoordinator);
         raffle.performUpkeep("");
 
         //Act - Expect WinnerPicked event when fulfilling random words
@@ -104,10 +103,7 @@ contract RaffleTest is Test {
         //Assert
     }
 
-    function testPerformUpkeepUpdatesRaffleStateAndEmitEvent()
-        public
-        raffleEntered
-    {
+    function testPerformUpkeepUpdatesRaffleStateAndEmitEvent() public raffleEntered {
         //Act
         vm.recordLogs();
         raffle.performUpkeep("");
@@ -127,11 +123,7 @@ contract RaffleTest is Test {
         assert(Raffle.RaffleState.CALCULATING == raffle.getRaffleState());
     }
 
-    function testFulfillRandomWordsFunctionality()
-        public
-        raffleEntered
-        skipInCaseOfFork
-    {
+    function testFulfillRandomWordsFunctionality() public raffleEntered skipInCaseOfFork {
         //Arrange
         for (uint160 i = 1; i <= 4; i++) {
             address payable participant = payable(address(i));
@@ -156,16 +148,12 @@ contract RaffleTest is Test {
         //     address(raffle).balance
         // );
         //Act
-        VRFCoordinatorV2_5Mock(config.vrfCoordinator).fulfillRandomWords(
-            requestId,
-            address(raffle)
-        );
+        VRFCoordinatorV2_5Mock(config.vrfCoordinator).fulfillRandomWords(requestId, address(raffle));
 
         assert(block.timestamp >= raffle.getStartTime());
         assert(Raffle.RaffleState.OPEN == raffle.getRaffleState());
         uint256 winnerBalance = raffle.getRecentWinner().balance;
-        uint256 expectedWinnerBalance = PLAYER_STARTING_BALANCE +
-            (4 * raffle.getEntryFee());
+        uint256 expectedWinnerBalance = PLAYER_STARTING_BALANCE + (4 * raffle.getEntryFee());
         // console2.log("winnerBalance :", winnerBalance);
         // console2.log("expectedWinnerBalance :", expectedWinnerBalance);
 

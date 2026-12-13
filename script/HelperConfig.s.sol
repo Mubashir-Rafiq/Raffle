@@ -30,9 +30,7 @@ contract HelperConfig is CodeConstants, Script {
 
     NetworkConfig public activeNetworkConfig;
 
-    function getNetworkConfigByChainId(
-        uint256 chainId
-    ) public returns (NetworkConfig memory) {
+    function getNetworkConfigByChainId(uint256 chainId) public returns (NetworkConfig memory) {
         if (chainId == ETH_SEPOLIA_CHAINID) {
             activeNetworkConfig = getSepoliaEthConfig();
         } else if (chainId == LOCAL_CHAINID) {
@@ -44,18 +42,15 @@ contract HelperConfig is CodeConstants, Script {
     }
 
     function getSepoliaEthConfig() public pure returns (NetworkConfig memory) {
-        return
-            NetworkConfig({
-                entryFees: 1 ether,
-                durationOfRaffle: 30,
-                vrfCoordinator: address(
-                    0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B
-                ),
-                keyHash: 0x787d74caea10b2b357790d5b5247c2f63d1d91572a9846f780606e4d953677ae,
-                subId: 0,
-                callbackGasLimit: 500000,
-                linkToken: 0x779877A7B0D9E8603169DdbD7836e478b4624789
-            });
+        return NetworkConfig({
+            entryFees: 1 ether,
+            durationOfRaffle: 30,
+            vrfCoordinator: address(0x9DdfaCa8183c41ad55329BdeeD9F6A8d53168B1B),
+            keyHash: 0x787d74caea10b2b357790d5b5247c2f63d1d91572a9846f780606e4d953677ae,
+            subId: 0,
+            callbackGasLimit: 500000,
+            linkToken: 0x779877A7B0D9E8603169DdbD7836e478b4624789
+        });
     }
 
     function getOrCreateAnvilConfig() public returns (NetworkConfig memory) {
@@ -64,23 +59,19 @@ contract HelperConfig is CodeConstants, Script {
         }
 
         vm.startBroadcast();
-        VRFCoordinatorV2_5Mock vrfCoordinatorMock = new VRFCoordinatorV2_5Mock(
-            MOCK_BASE_FEE,
-            MOCK_GASPRICE,
-            MOCK_WEI_PER_LINK
-        );
+        VRFCoordinatorV2_5Mock vrfCoordinatorMock =
+            new VRFCoordinatorV2_5Mock(MOCK_BASE_FEE, MOCK_GASPRICE, MOCK_WEI_PER_LINK);
         LinkToken linkToken = new LinkToken();
         vm.stopBroadcast();
 
-        return
-            NetworkConfig({
-                entryFees: 1 ether,
-                durationOfRaffle: 30,
-                vrfCoordinator: address(vrfCoordinatorMock),
-                keyHash: 0x0,
-                subId: 0,
-                callbackGasLimit: 500000,
-                linkToken: address(linkToken)
-            });
+        return NetworkConfig({
+            entryFees: 1 ether,
+            durationOfRaffle: 30,
+            vrfCoordinator: address(vrfCoordinatorMock),
+            keyHash: 0x0,
+            subId: 0,
+            callbackGasLimit: 500000,
+            linkToken: address(linkToken)
+        });
     }
 }

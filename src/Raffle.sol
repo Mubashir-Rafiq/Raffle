@@ -27,11 +27,7 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
     error Raffle__NotCompleteDuration();
     error Raffle__transferFailed();
     error Raffle__CalculatingWinner();
-    error Raffle__ConditionsNotMet(
-        uint256 balance,
-        uint256 hasParticipants,
-        uint256 raffleState
-    );
+    error Raffle__ConditionsNotMet(uint256 balance, uint256 hasParticipants, uint256 raffleState);
 
     // Type Declarations
     enum RaffleState {
@@ -96,10 +92,12 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         public
         view
         override
-        returns (bool upkeepNeeded, bytes memory /* performData */)
+        returns (
+            bool upkeepNeeded,
+            bytes memory /* performData */
+        )
     {
-        bool timeElapsed = (block.timestamp - sStartTime) >=
-            I_DURATION_OF_RAFFLE;
+        bool timeElapsed = (block.timestamp - sStartTime) >= I_DURATION_OF_RAFFLE;
         bool isBalanceNotZero = address(this).balance > 0;
         bool anyParticipants = sParticipants.length > 0;
         upkeepNeeded = timeElapsed && isBalanceNotZero && anyParticipants;
@@ -116,41 +114,45 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         emit participantEntered(msg.sender);
     }
 
-    function performUpkeep(bytes calldata /* performData */) external override {
-        (bool upkeepNeeded, ) = checkUpkeep("");
+    function performUpkeep(
+        bytes calldata /* performData */
+    )
+        external
+        override
+    {
+        (bool upkeepNeeded,) = checkUpkeep("");
         if (!upkeepNeeded) {
-            revert Raffle__ConditionsNotMet(
-                address(this).balance,
-                sParticipants.length,
-                uint256(raffleState)
-            );
+            revert Raffle__ConditionsNotMet(address(this).balance, sParticipants.length, uint256(raffleState));
         }
 
         raffleState = RaffleState.CALCULATING;
 
         ///@dev request is a struct of type RandomWordsRequest (VRFV2PlusClient)
-        VRFV2PlusClient.RandomWordsRequest memory request = VRFV2PlusClient
-            .RandomWordsRequest({
-                keyHash: I_KEY_HASH,
-                subId: I_SUB_ID,
-                requestConfirmations: REQUEST_CONFIRMATIONS,
-                callbackGasLimit: I_CALLBACK_GAS_LIMIT,
-                numWords: NUM_WORDS,
-                extraArgs: VRFV2PlusClient._argsToBytes(
-                    VRFV2PlusClient.ExtraArgsV1({
-                        nativePayment: false // True or False
-                    })
-                )
-            });
+        VRFV2PlusClient.RandomWordsRequest memory request = VRFV2PlusClient.RandomWordsRequest({
+            keyHash: I_KEY_HASH,
+            subId: I_SUB_ID,
+            requestConfirmations: REQUEST_CONFIRMATIONS,
+            callbackGasLimit: I_CALLBACK_GAS_LIMIT,
+            numWords: NUM_WORDS,
+            extraArgs: VRFV2PlusClient._argsToBytes(
+                VRFV2PlusClient.ExtraArgsV1({
+                    nativePayment: false // True or False
+                })
+            )
+        });
 
         uint256 requestId = s_vrfCoordinator.requestRandomWords(request);
         emit RequestedWinnerInfo(requestId);
     }
 
     function fulfillRandomWords(
-        uint256 /* requestId */,
+        uint256,
+        /* requestId */
         uint256[] calldata randomWords
-    ) internal override {
+    )
+        internal
+        override
+    {
         uint256 winnerIndex = randomWords[0] % sParticipants.length;
         sRecentWinner = sParticipants[winnerIndex];
 
@@ -160,7 +162,7 @@ contract Raffle is VRFConsumerBaseV2Plus, AutomationCompatibleInterface {
         emit WinnerPicked(sRecentWinner);
         console2.log("Winner Index", winnerIndex);
 
-        (bool success, ) = sRecentWinner.call{value: address(this).balance}("");
+        (bool success,) = sRecentWinner.call{value: address(this).balance}("");
         if (!success) revert Raffle__transferFailed();
     }
 
