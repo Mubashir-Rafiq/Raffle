@@ -39,7 +39,9 @@ contract CreateSubscription is Script, CodeConstants {
 }
 
 contract FundSubscription is Script, CodeConstants {
-    uint256 constant LINK_STARTING_BALANCE = 5 ether;
+    // Local mock only. One fulfilment costs (MOCK_BASE_FEE + gas) / MOCK_WEI_PER_LINK,
+    // about 62.5 LINK, so 5 LINK made every fulfilment revert with InsufficientBalance.
+    uint256 constant LINK_STARTING_BALANCE = 100 ether;
     function run(HelperConfig.NetworkConfig memory config) public {
         fundSubscription(config);
     }
